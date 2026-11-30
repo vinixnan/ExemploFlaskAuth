@@ -1,7 +1,8 @@
 from flask_httpauth import HTTPBasicAuth
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from model.modelos import UsuarioORM, banco_peewee
+from core.banco import banco_peewee
+from model.modelos import UsuarioORM
 
 auth = HTTPBasicAuth()
 # Executa a mesma verificação de hash mesmo quando o login não existe.

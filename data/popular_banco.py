@@ -3,9 +3,10 @@ import random
 from faker import Faker
 from werkzeug.security import generate_password_hash
 
+from core.banco import banco_peewee
 from model.dao import AlunoDAO, DisciplinaDAO, MatriculaDAO
 from model.dominio import Aluno, Disciplina, Matricula
-from model.modelos import AlunoORM, UsuarioORM, banco_peewee
+from model.modelos import AlunoORM, UsuarioORM
 
 SEED = 42
 N_ALUNOS = 60

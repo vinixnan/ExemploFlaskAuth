@@ -1,9 +1,7 @@
-import sqlite3
-
 from flask import Blueprint, request, url_for
+from peewee import IntegrityError
 
 from autenticacao import auth, pode_acessar
-from core.banco import BancoSQLite
 from model.dao import AlunoDAO, DisciplinaDAO, MatriculaDAO
 from model.dominio import Aluno
 
@@ -13,9 +11,12 @@ api = Blueprint("api", __name__)
 def _validar_aluno(dados, nusp_url=None):
     if not isinstance(dados, dict):
         return None, "Corpo deve ser um objeto JSON"
+
     campos = ("nome", "email", "curso", "ano_ingresso")
+
     if any(c not in dados for c in campos):
         return None, "Faltam nome, email, curso ou ano_ingresso"
+
     if nusp_url is None:
         if type(dados.get("nusp")) is not int or dados["nusp"] <= 0:
             return None, "nusp deve ser inteiro positivo"
@@ -24,16 +25,23 @@ def _validar_aluno(dados, nusp_url=None):
         if "nusp" in dados and dados["nusp"] != nusp_url:
             return None, "nusp no JSON difere da URL"
         nusp = nusp_url
+
     if any(
         not isinstance(dados[c], str) or not dados[c].strip()
         for c in ("nome", "email", "curso")
     ):
         return None, "nome, email e curso devem ser textos não vazios"
+
     if type(dados["ano_ingresso"]) is not int:
         return None, "ano_ingresso deve ser inteiro"
+
     return (
         Aluno(
-            nusp, dados["nome"], dados["email"], dados["curso"], dados["ano_ingresso"]
+            nusp,
+            dados["nome"],
+            dados["email"],
+            dados["curso"],
+            dados["ano_ingresso"],
         ),
         None,
     )
@@ -60,9 +68,12 @@ def listar_alunos():
 def buscar_aluno(nusp):
     if not pode_acessar(nusp):
         return {"erro": "Acesso proibido"}, 403
+
     aluno = AlunoDAO().buscar(nusp)
+
     if aluno is None:
         return {"erro": "Aluno não encontrado"}, 404
+
     return aluno.to_dict(), 200
 
 
@@ -70,13 +81,15 @@ def buscar_aluno(nusp):
 @auth.login_required(role="admin")
 def criar_aluno():
     aluno, erro = _validar_aluno(request.get_json(silent=True))
+
     if erro:
         return {"erro": erro}, 400
+
     try:
         AlunoDAO().inserir(aluno)
-    except sqlite3.IntegrityError:
-        BancoSQLite().conexao.rollback()
+    except IntegrityError:
         return {"erro": "NUSP já cadastrado"}, 409
+
     return (
         aluno.to_dict(),
         201,
@@ -88,10 +101,13 @@ def criar_aluno():
 @auth.login_required(role="admin")
 def atualizar_aluno(nusp):
     aluno, erro = _validar_aluno(request.get_json(silent=True), nusp_url=nusp)
+
     if erro:
         return {"erro": erro}, 400
+
     if AlunoDAO().atualizar(aluno) == 0:
         return {"erro": "Aluno não encontrado"}, 404
+
     return aluno.to_dict(), 200
 
 
@@ -100,11 +116,12 @@ def atualizar_aluno(nusp):
 def excluir_aluno(nusp):
     try:
         removidos = AlunoDAO().excluir(nusp)
-    except sqlite3.IntegrityError:
-        BancoSQLite().conexao.rollback()
+    except IntegrityError:
         return {"erro": "Aluno possui matrículas vinculadas"}, 409
+
     if removidos == 0:
         return {"erro": "Aluno não encontrado"}, 404
+
     return "", 204
 
 
@@ -118,7 +135,9 @@ def listar_disciplinas():
 @auth.login_required
 def listar_matriculas():
     usuario = auth.current_user()
+
     nusp = None if usuario.perfil == "admin" else usuario.aluno_id
+
     return [m.to_dict() for m in MatriculaDAO().listar(nusp)]
 
 
@@ -126,8 +145,12 @@ def listar_matriculas():
 @auth.login_required
 def buscar_matricula(id_matricula):
     usuario = auth.current_user()
+
     nusp = None if usuario.perfil == "admin" else usuario.aluno_id
+
     m = MatriculaDAO().buscar(id_matricula, nusp)
+
     if m is None:
         return {"erro": "Matrícula não encontrada"}, 404
+
     return m.to_dict(), 200

@@ -4,7 +4,7 @@ from secrets import compare_digest
 from dotenv import load_dotenv
 from flask import Flask, request
 
-from core.banco import BancoSQLite
+from core.banco import banco_peewee
 from core.definitions import DEBUG
 from rotas import api
 
@@ -34,7 +34,8 @@ def criar_app():
 
     @app.teardown_appcontext
     def fechar_banco(erro=None):
-        BancoSQLite().fechar()
+        if not banco_peewee.is_closed():
+            banco_peewee.close()
 
     return app
 

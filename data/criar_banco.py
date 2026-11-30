@@ -1,11 +1,6 @@
+from core.banco import banco_peewee
 from core.definitions import ARQUIVO_BANCO
-from model.modelos import (
-    AlunoORM,
-    DisciplinaORM,
-    MatriculaORM,
-    UsuarioORM,
-    banco_peewee,
-)
+from model.modelos import AlunoORM, DisciplinaORM, MatriculaORM, UsuarioORM
 
 
 def criar_tabelas():

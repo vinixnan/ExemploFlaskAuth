@@ -1,17 +1,6 @@
-from peewee import (
-    FloatField,
-    ForeignKeyField,
-    IntegerField,
-    Model,
-    SqliteDatabase,
-    TextField,
-)
+from peewee import FloatField, ForeignKeyField, IntegerField, Model, TextField
 
-from core.definitions import ARQUIVO_BANCO
-
-banco_peewee = SqliteDatabase(
-    str(ARQUIVO_BANCO), pragmas={"foreign_keys": 1}, timeout=30
-)
+from core.banco import banco_peewee
 
 
 class ModeloBase(Model):

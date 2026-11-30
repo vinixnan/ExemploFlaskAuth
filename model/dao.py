@@ -3,16 +3,13 @@ import sqlite3
 from peewee import IntegrityError as PeeweeIntegrityError
 from peewee import fn
 
+from core.banco import banco_peewee
 from model.dominio import Aluno, Disciplina, Matricula
-from model.modelos import AlunoORM, DisciplinaORM, MatriculaORM, banco_peewee
+from model.modelos import AlunoORM, DisciplinaORM, MatriculaORM
 
 
 def _executar(consulta):
-    try:
-        return consulta.execute()
-    except PeeweeIntegrityError as erro:
-        # Mantém compatibilidade com o tratamento sqlite3.IntegrityError das rotas.
-        raise sqlite3.IntegrityError(str(erro)) from erro
+    return consulta.execute()
 
 
 def _dicionarios(cursor):
