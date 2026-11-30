@@ -1,8 +1,8 @@
 import os
 from secrets import compare_digest
 
-from flask import Flask, request
 from dotenv import load_dotenv
+from flask import Flask, request
 
 from core.banco import BancoSQLite
 from core.definitions import DEBUG

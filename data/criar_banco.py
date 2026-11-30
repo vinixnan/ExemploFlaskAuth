@@ -1,10 +1,10 @@
 from core.definitions import ARQUIVO_BANCO
 from model.modelos import (
-    banco_peewee,
     AlunoORM,
     DisciplinaORM,
     MatriculaORM,
     UsuarioORM,
+    banco_peewee,
 )
 
 

@@ -3,7 +3,6 @@ import sqlite3
 from flask import Blueprint, request, url_for
 
 from autenticacao import auth, pode_acessar
-
 from core.banco import BancoSQLite
 from model.dao import AlunoDAO, DisciplinaDAO, MatriculaDAO
 from model.dominio import Aluno

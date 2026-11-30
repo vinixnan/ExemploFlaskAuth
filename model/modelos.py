@@ -1,11 +1,12 @@
 from peewee import (
-    Model,
-    SqliteDatabase,
-    IntegerField,
-    TextField,
     FloatField,
     ForeignKeyField,
+    IntegerField,
+    Model,
+    SqliteDatabase,
+    TextField,
 )
+
 from core.definitions import ARQUIVO_BANCO
 
 banco_peewee = SqliteDatabase(
@@ -39,10 +40,18 @@ class DisciplinaORM(ModeloBase):
 
 class MatriculaORM(ModeloBase):
     id_matricula = IntegerField(primary_key=True)
-    aluno = ForeignKeyField(AlunoORM, field=AlunoORM.nusp, column_name="nusp")
-    disciplina = ForeignKeyField(
-        DisciplinaORM, field=DisciplinaORM.codigo, column_name="codigo_disciplina"
+
+    aluno = ForeignKeyField(
+        AlunoORM, field=AlunoORM.nusp, column_name="nusp", object_id_name="aluno_id"
     )
+
+    disciplina = ForeignKeyField(
+        DisciplinaORM,
+        field=DisciplinaORM.codigo,
+        column_name="codigo_disciplina",
+        object_id_name="disciplina_id",
+    )
+
     periodo = TextField()
     nota = FloatField()
     frequencia = FloatField()
@@ -55,8 +64,14 @@ class UsuarioORM(ModeloBase):
     login = TextField(primary_key=True)
     senha_hash = TextField()
     perfil = TextField(default="aluno")
+
     aluno = ForeignKeyField(
-        AlunoORM, null=True, unique=True, column_name="nusp", on_delete="CASCADE"
+        AlunoORM,
+        null=True,
+        unique=True,
+        column_name="nusp",
+        object_id_name="aluno_id",
+        on_delete="CASCADE",
     )
 
     class Meta:

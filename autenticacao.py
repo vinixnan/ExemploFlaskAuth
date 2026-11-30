@@ -1,5 +1,6 @@
 from flask_httpauth import HTTPBasicAuth
 from werkzeug.security import check_password_hash, generate_password_hash
+
 from model.modelos import UsuarioORM, banco_peewee
 
 auth = HTTPBasicAuth()

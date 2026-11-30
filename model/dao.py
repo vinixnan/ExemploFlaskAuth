@@ -1,13 +1,10 @@
 import sqlite3
-from peewee import IntegrityError as PeeweeIntegrityError, fn
 
-from model.modelos import (
-    AlunoORM,
-    DisciplinaORM,
-    MatriculaORM,
-    banco_peewee,
-)
+from peewee import IntegrityError as PeeweeIntegrityError
+from peewee import fn
+
 from model.dominio import Aluno, Disciplina, Matricula
+from model.modelos import AlunoORM, DisciplinaORM, MatriculaORM, banco_peewee
 
 
 def _executar(consulta):
