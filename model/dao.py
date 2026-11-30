@@ -4,7 +4,6 @@ from peewee import IntegrityError as PeeweeIntegrityError
 from peewee import fn
 
 from core.banco import banco_peewee
-from model.dominio import Aluno, Disciplina, Matricula
 from model.modelos import AlunoORM, DisciplinaORM, MatriculaORM
 
 
@@ -18,16 +17,6 @@ def _dicionarios(cursor):
 
 
 class AlunoDAO:
-    @staticmethod
-    def _converter(registro):
-        return Aluno(
-            registro.nusp,
-            registro.nome,
-            registro.email,
-            registro.curso,
-            registro.ano_ingresso,
-        )
-
     @banco_peewee.connection_context()
     def listar(self, curso=None):
         consulta = AlunoORM.select()
@@ -35,12 +24,11 @@ class AlunoDAO:
             consulta = consulta.where(AlunoORM.curso == curso).order_by(AlunoORM.nome)
         else:
             consulta = consulta.order_by(AlunoORM.nusp)
-        return [self._converter(a) for a in consulta]
+        return list(consulta)
 
     @banco_peewee.connection_context()
     def buscar(self, nusp):
-        aluno = AlunoORM.get_or_none(AlunoORM.nusp == nusp)
-        return None if aluno is None else self._converter(aluno)
+        return AlunoORM.get_or_none(AlunoORM.nusp == nusp)
 
     @banco_peewee.connection_context()
     def inserir(self, aluno):
@@ -117,19 +105,14 @@ class AlunoDAO:
 
 
 class DisciplinaDAO:
-    @staticmethod
-    def _converter(registro):
-        return Disciplina(registro.codigo, registro.nome)
-
     @banco_peewee.connection_context()
     def listar(self):
         consulta = DisciplinaORM.select().order_by(DisciplinaORM.codigo)
-        return [self._converter(d) for d in consulta]
+        return list(consulta)
 
     @banco_peewee.connection_context()
     def buscar(self, codigo):
-        disciplina = DisciplinaORM.get_or_none(DisciplinaORM.codigo == codigo)
-        return None if disciplina is None else self._converter(disciplina)
+        return DisciplinaORM.get_or_none(DisciplinaORM.codigo == codigo)
 
     @banco_peewee.connection_context()
     def inserir(self, disciplina):
@@ -149,18 +132,14 @@ class DisciplinaDAO:
 
     @banco_peewee.connection_context()
     def buscar_por_nusp(self, nusp):
-        sql = """
-            SELECT DISTINCT d.codigo_disciplina, d.nome_disciplina
-            FROM disciplinas AS d
-            INNER JOIN matriculas AS m
-              ON d.codigo_disciplina = m.codigo_disciplina
-            WHERE m.nusp = ?
-            ORDER BY d.nome_disciplina
-        """
-        return [
-            Disciplina(codigo, nome)
-            for codigo, nome in banco_peewee.execute_sql(sql, (nusp,)).fetchall()
-        ]
+        consulta = (
+            DisciplinaORM.select()
+            .join(MatriculaORM)
+            .where(MatriculaORM.aluno == nusp)
+            .distinct()
+            .order_by(DisciplinaORM.nome)
+        )
+        return list(consulta)
 
     @banco_peewee.connection_context()
     def listar_alunos_matriculados(self, codigo):
@@ -189,42 +168,40 @@ class DisciplinaDAO:
 
 class MatriculaDAO:
     @staticmethod
-    def _converter(registro):
-        aluno = registro.aluno
-        disciplina = registro.disciplina
-        return Matricula(
-            registro.id_matricula,
-            Aluno(aluno.nusp, aluno.nome, aluno.email, aluno.curso, aluno.ano_ingresso),
-            Disciplina(disciplina.codigo, disciplina.nome),
-            registro.periodo,
-            registro.nota,
-            registro.frequencia,
+    def _consulta_com_relacionamentos():
+        # Carrega aluno e disciplina antes de fechar a conexão do DAO.
+        return (
+            MatriculaORM.select(MatriculaORM, AlunoORM, DisciplinaORM)
+            .join(AlunoORM)
+            .switch(MatriculaORM)
+            .join(DisciplinaORM)
         )
 
     @banco_peewee.connection_context()
     def listar(self, nusp=None):
-        consulta = MatriculaORM.select().order_by(MatriculaORM.id_matricula)
+        consulta = self._consulta_com_relacionamentos().order_by(
+            MatriculaORM.id_matricula
+        )
         if nusp is not None:
             consulta = consulta.where(MatriculaORM.aluno == nusp)
-        return [self._converter(m) for m in consulta]
+        return list(consulta)
 
     @banco_peewee.connection_context()
     def buscar(self, id_matricula, nusp=None):
-        consulta = MatriculaORM.select().where(
+        consulta = self._consulta_com_relacionamentos().where(
             MatriculaORM.id_matricula == id_matricula
         )
         if nusp is not None:
             consulta = consulta.where(MatriculaORM.aluno == nusp)
-        matricula = consulta.first()
-        return None if matricula is None else self._converter(matricula)
+        return consulta.first()
 
     @banco_peewee.connection_context()
     def inserir(self, matricula):
         _executar(
             MatriculaORM.insert(
                 id_matricula=matricula.id_matricula,
-                aluno=matricula.aluno.nusp,
-                disciplina=matricula.disciplina.codigo,
+                aluno=matricula.aluno_id,
+                disciplina=matricula.disciplina_id,
                 periodo=matricula.periodo,
                 nota=matricula.nota,
                 frequencia=matricula.frequencia,

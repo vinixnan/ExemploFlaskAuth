@@ -3,7 +3,7 @@ from peewee import IntegrityError
 
 from autenticacao import auth, pode_acessar
 from model.dao import AlunoDAO, DisciplinaDAO, MatriculaDAO
-from model.dominio import Aluno
+from model.modelos import AlunoORM
 
 api = Blueprint("api", __name__)
 
@@ -36,12 +36,12 @@ def _validar_aluno(dados, nusp_url=None):
         return None, "ano_ingresso deve ser inteiro"
 
     return (
-        Aluno(
-            nusp,
-            dados["nome"],
-            dados["email"],
-            dados["curso"],
-            dados["ano_ingresso"],
+        AlunoORM(
+            nusp=nusp,
+            nome=dados["nome"],
+            email=dados["email"],
+            curso=dados["curso"],
+            ano_ingresso=dados["ano_ingresso"],
         ),
         None,
     )

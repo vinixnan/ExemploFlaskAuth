@@ -15,6 +15,15 @@ class AlunoORM(ModeloBase):
     curso = TextField()
     ano_ingresso = IntegerField()
 
+    def to_dict(self):
+        return {
+            "nusp": self.nusp,
+            "nome": self.nome,
+            "email": self.email,
+            "curso": self.curso,
+            "ano_ingresso": self.ano_ingresso,
+        }
+
     class Meta:
         table_name = "alunos"
 
@@ -22,6 +31,12 @@ class AlunoORM(ModeloBase):
 class DisciplinaORM(ModeloBase):
     codigo = TextField(primary_key=True, column_name="codigo_disciplina")
     nome = TextField(column_name="nome_disciplina")
+
+    def to_dict(self):
+        return {
+            "codigo": self.codigo,
+            "nome": self.nome,
+        }
 
     class Meta:
         table_name = "disciplinas"
@@ -44,6 +59,16 @@ class MatriculaORM(ModeloBase):
     periodo = TextField()
     nota = FloatField()
     frequencia = FloatField()
+
+    def to_dict(self):
+        return {
+            "id_matricula": self.id_matricula,
+            "aluno": self.aluno.to_dict(),
+            "disciplina": self.disciplina.to_dict(),
+            "periodo": self.periodo,
+            "nota": self.nota,
+            "frequencia": self.frequencia,
+        }
 
     class Meta:
         table_name = "matriculas"
