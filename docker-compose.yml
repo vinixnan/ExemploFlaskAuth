@@ -1,0 +1,91 @@
+services:
+
+  postgres:
+    image: postgres:17
+    container_name: postgres
+
+    env_file:
+      - .env_postgres
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./create.sql:/docker-entrypoint-initdb.d/create.sql:ro
+
+    networks:
+      - redeauth
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    image: exemploauth:0.1
+    container_name: containerexemploauth
+
+    ports:
+      - "5001:5000"
+
+    env_file:
+      - .env
+
+    networks:
+      - redeauth
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  popular_banco:
+    image: exemploauth:0.1
+    container_name: containerpopularbanco
+
+    env_file:
+      - .env
+
+    command: ["python", "-m", "data.popular_banco"]
+
+    networks:
+      - redeauth
+
+    depends_on:
+      app:
+        condition: service_healthy
+
+    restart: "no"
+
+  httpie:
+    build:
+      context: ./httpie
+      dockerfile: Dockerfile.httpie
+
+    image: exemplohttpie:0.1
+    container_name: containerhttpie
+
+    env_file:
+      - ./httpie/.env_httpie
+
+    networks:
+      - redeauth
+
+    depends_on:
+      app:
+        condition: service_healthy
+      popular_banco:
+        condition: service_completed_successfully
+
+    restart: "no"
+
+networks:
+  redeauth:
+
+volumes:
+  postgres_data:
