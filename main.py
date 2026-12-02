@@ -1,14 +1,11 @@
 import os
 from secrets import compare_digest
 
-from dotenv import load_dotenv
 from flask import Flask, request
 
 from core.banco import banco_peewee
 from core.definitions import DEBUG
 from rotas import api
-
-load_dotenv(".env", override=True)
 
 
 def criar_app():
@@ -43,4 +40,10 @@ def criar_app():
 app = criar_app()
 
 if __name__ == "__main__":
-    app.run(debug=DEBUG, threaded=True, use_reloader=False)
+    app.run(
+        host=os.getenv("HOST", "127.0.0.1"),
+        port=int(os.getenv("PORT", "5000")),
+        debug=DEBUG,
+        threaded=True,
+        use_reloader=False,
+    )
