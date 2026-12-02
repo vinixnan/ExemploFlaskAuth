@@ -1,0 +1,27 @@
+#para criar a rede
+docker network create redeauth
+
+
+#rodar postgres
+docker run -d --network redeauth -e POSTGRES_USER=usuario -e POSTGRES_PASSWORD=senha123 -e POSTGRES_DB=exemploauth -v postgres_data:/var/lib/postgresql/data --name postgres postgres:17
+
+
+#verificar se postgres funciona
+docker exec postgres pg_isready -U usuario -d exemploauth
+
+
+#criar banco
+docker exec -i postgres psql -U usuario -d exemploauth -v ON_ERROR_STOP=1 < create.sql
+
+#acessar o banco
+docker exec -it postgres psql -U usuario -d exemploauth
+
+#rodar aplicacao dentro da rede
+docker run -p 5001:5000 -it --network redeauth --env-file .env --name containerexemploauth exemploauth:0.1
+
+#rodar terminal
+docker exec -it containerexemploauth bash
+
+
+#popular banco
+python -m data.popular_banco

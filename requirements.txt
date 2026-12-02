@@ -3,3 +3,4 @@ Faker>=30
 peewee>=4.5,<5
 Flask-HTTPAuth>=4.8,<5
 python-dotenv
+psycopg2-binary==2.9.13
